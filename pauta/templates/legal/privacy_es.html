@@ -1,0 +1,32 @@
+<p>Responsable del tratamiento: be/code, Argentina (<a href="mailto:{{ cfg.contact_email }}">{{ cfg.contact_email }}</a>).</p>
+<h2>1. Qué datos recolectamos</h2>
+<ul>
+<li><strong>De tu cuenta de TikTok:</strong> identificador (open_id), nombre para mostrar y avatar, y la lista de permisos que autorizaste.</li>
+<li><strong>Credenciales de acceso a TikTok</strong> (tokens de acceso y de renovación), guardadas en el servidor y usadas solo para publicar lo que vos pedís.</li>
+<li><strong>Tu contenido:</strong> los videos que subís o importás y los textos y opciones de cada publicación (privacidad, interacciones, divulgación comercial, etiqueta de IA).</li>
+<li><strong>Tokens de API</strong> que creás en Mis datos: solo se guardan una huella (hash), un prefijo corto, el nombre que les pusiste y la fecha de último uso. Con un token, un programa tuyo puede dejar publicaciones preparadas a la espera de tu confirmación; se guardan como el resto de tu contenido y nada se publica sin tu consentimiento en Pauta.</li>
+<li><strong>Resultados:</strong> fecha y hora de tu consentimiento, fecha programada, identificador de la publicación en TikTok, estado y motivo de fallo.</li>
+<li><strong>Preferencias:</strong> idioma y zona horaria.</li>
+<li><strong>Registros técnicos</strong> de funcionamiento (ruta, código de respuesta, hora, identificador interno de usuario), sin tokens ni contenido. El proveedor de alojamiento o el proxy pueden registrar direcciones IP.</li>
+</ul>
+<h2>2. Para qué los usamos</h2>
+<p>Únicamente para prestar el servicio: identificarte, mostrarte tus videos, enviar a TikTok las publicaciones que autorizaste, mostrarte su estado y mantener la seguridad del servicio. No usamos tus datos para publicidad, perfiles ni análisis de comportamiento.</p>
+<h2>3. Con quién los compartimos</h2>
+<p>No vendemos ni compartimos tus datos con terceros. Se envían a <strong>TikTok</strong> solo los datos necesarios para publicar (el video, el texto y las opciones) y para autenticarte. El proveedor de infraestructura donde corre el servicio los procesa solo por encargo nuestro. Tu navegador carga tu avatar directamente desde la red de contenidos de TikTok.</p>
+<h2>4. Cookies</h2>
+<p>Solo usamos cookies estrictamente necesarias o funcionales: sesión (<code>pauta_sid</code>), verificación del ingreso con TikTok (<code>pauta_oauth</code>, 10 minutos), idioma (<code>pauta_lang</code>) y zona horaria (<code>pauta_tz</code>). No usamos cookies de seguimiento ni de publicidad.</p>
+<h2>5. Cuánto tiempo los conservamos</h2>
+<ul>
+<li>Videos: hasta que se publican con éxito o, como máximo, {{ cfg.media_ttl_days }} días desde que los subís.</li>
+<li>Perfil, credenciales e historial de publicaciones: hasta que borrés tu cuenta.</li>
+<li>Sesiones: hasta 7 días o hasta que salgas.</li>
+<li>Registros técnicos: por un período breve, con rotación.</li>
+</ul>
+<h2>6. Tus derechos y cómo ejercerlos</h2>
+<p>Desde <a href="/account">Mis datos</a> podés descargar tus datos (JSON) y <strong>borrar tu cuenta y tus datos</strong>: Pauta revoca su acceso en TikTok y elimina tu perfil, credenciales, videos, publicaciones programadas e historial. También podés quitar el acceso desde la configuración de TikTok o escribirnos a <a href="mailto:{{ cfg.contact_email }}">{{ cfg.contact_email }}</a> para pedir acceso, rectificación o supresión. En Argentina, la Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326 y puede recibir denuncias.</p>
+<h2>7. Seguridad</h2>
+<p>Usamos conexiones cifradas (HTTPS), sesiones con cookies HttpOnly, protección contra solicitudes falsificadas (CSRF), enlaces de video firmados y de corta duración, y acceso aislado entre usuarios. Ningún sistema es infalible; si ocurriera un incidente que te afecte, te lo informaremos.</p>
+<h2>8. Menores</h2>
+<p>Pauta no está dirigida a personas que no cumplan la edad mínima de TikTok.</p>
+<h2>9. Cambios</h2>
+<p>Podemos actualizar esta política; la fecha de arriba indica la última versión.</p>

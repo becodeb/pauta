@@ -1,0 +1,32 @@
+<p>Data controller: be/code, Argentina (<a href="mailto:{{ cfg.contact_email }}">{{ cfg.contact_email }}</a>).</p>
+<h2>1. What data we collect</h2>
+<ul>
+<li><strong>From your TikTok account:</strong> identifier (open_id), display name and avatar, and the list of permissions you granted.</li>
+<li><strong>TikTok access credentials</strong> (access and refresh tokens), stored on the server and used only to post what you ask for.</li>
+<li><strong>Your content:</strong> the videos you upload or import and the captions and options of each post (privacy, interactions, commercial disclosure, AI label).</li>
+<li><strong>API tokens</strong> you create in My data: only a hash, a short prefix, the name you gave and the last-use date are stored. Through a token, a program of yours can prepare posts that wait for your confirmation; they are stored like your other content and nothing is posted without your consent in Pauta.</li>
+<li><strong>Results:</strong> date and time of your consent, scheduled time, TikTok post identifier, status and failure reason.</li>
+<li><strong>Preferences:</strong> language and time zone.</li>
+<li><strong>Technical operation logs</strong> (path, response code, time, internal user identifier), without tokens or content. The hosting provider or proxy may record IP addresses.</li>
+</ul>
+<h2>2. What we use it for</h2>
+<p>Only to provide the service: identify you, show your videos, send the posts you authorized to TikTok, show you their status and keep the service secure. We do not use your data for advertising, profiling or behavioral analytics.</p>
+<h2>3. Who we share it with</h2>
+<p>We do not sell or share your data with third parties. <strong>TikTok</strong> receives only what is needed to post (the video, caption and options) and to authenticate you. The infrastructure provider that runs the service processes it only on our behalf. Your browser loads your avatar directly from TikTok's content network.</p>
+<h2>4. Cookies</h2>
+<p>We only use strictly necessary or functional cookies: session (<code>pauta_sid</code>), TikTok sign-in verification (<code>pauta_oauth</code>, 10 minutes), language (<code>pauta_lang</code>) and time zone (<code>pauta_tz</code>). We use no tracking or advertising cookies.</p>
+<h2>5. How long we keep it</h2>
+<ul>
+<li>Videos: until successfully posted or, at most, {{ cfg.media_ttl_days }} days after upload.</li>
+<li>Profile, credentials and post history: until you delete your account.</li>
+<li>Sessions: up to 7 days or until you log out.</li>
+<li>Technical logs: for a short period, with rotation.</li>
+</ul>
+<h2>6. Your rights and how to use them</h2>
+<p>From <a href="/account">My data</a> you can download your data (JSON) and <strong>delete your account and data</strong>: Pauta revokes its access in TikTok and deletes your profile, credentials, videos, scheduled posts and history. You can also remove access in TikTok's settings or write to <a href="mailto:{{ cfg.contact_email }}">{{ cfg.contact_email }}</a> to request access, rectification or deletion. In Argentina, the Agencia de Acceso a la Información Pública is the supervisory authority under Law 25.326 and can receive complaints.</p>
+<h2>7. Security</h2>
+<p>We use encrypted connections (HTTPS), HttpOnly session cookies, protection against forged requests (CSRF), short-lived signed video links and isolation between users. No system is perfect; if an incident affects you, we will tell you.</p>
+<h2>8. Children</h2>
+<p>Pauta is not directed at people below TikTok's minimum age.</p>
+<h2>9. Changes</h2>
+<p>We may update this policy; the date above shows the latest version.</p>

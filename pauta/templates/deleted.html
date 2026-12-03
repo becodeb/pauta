@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ t('acct.deleted') }} · Pauta{% endblock %}
+{% block content %}
+<h1>{{ t('acct.deleted') }}</h1>
+<div class="msg ok" role="status">{{ t('acct.deleted.revoked') if revoked else t('acct.deleted.not_revoked') }}</div>
+<p><a class="btn sec" href="/">{{ t('err.back') }}</a></p>
+{% endblock %}

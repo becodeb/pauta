@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ t('acct.title') }} · Pauta{% endblock %}
+{% block content %}
+<h1>{{ t('acct.title') }}</h1>
+<p>{{ t('acct.lead') }}</p>
+<section class="card" aria-labelledby="stored">
+  <h2 id="stored">{{ t('acct.stored') }}</h2>
+  <ul>
+    <li>{{ t('acct.stored.profile') }}</li>
+    <li>{{ t('acct.stored.tokens') }}</li>
+    <li>{{ t('acct.stored.videos', days=cfg.media_ttl_days) }}</li>
+    <li>{{ t('acct.stored.posts') }}</li>
+  </ul>
+  <p class="muted">{{ t('acct.counts', videos=n_videos, posts=n_posts) }}</p>
+  <p><a class="btn sec" href="/account/export">{{ t('acct.export') }}</a></p>
+</section>
+<section class="card" aria-labelledby="tok">
+  <h2 id="tok">{{ t('tok.h') }}</h2>
+  <p>{{ t('tok.lead') }} <a href="https://github.com/becodeb/pauta#api" target="_blank" rel="noopener">{{ t('tok.docs') }}</a></p>
+  {% if new_token %}
+  <div class="msg ok" role="status"><strong>{{ t('tok.new.h') }}</strong><p>{{ t('tok.new.p') }}</p><code class="token" id="new-token">{{ new_token }}</code></div>
+  {% endif %}
+  <ul class="plain">
+  {% for k in tokens %}
+    <li class="row"><div><strong>{{ k.name }}</strong><div class="muted">{{ t('tok.meta', prefix=k.prefix, created=fmt_ts(k.created_at), used=(fmt_ts(k.last_used_at) if k.last_used_at else t('tok.never'))) }}</div></div>
+      <form method="post" action="/account/tokens/{{ k.id }}/revoke" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec">{{ t('tok.revoke') }}</button></form></li>
+  {% else %}<li class="muted">{{ t('tok.none') }}</li>{% endfor %}
+  </ul>
+  <form method="post" action="/account/tokens">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="f" for="tok-name">{{ t('tok.name') }}</label>
+    <input id="tok-name" name="name" maxlength="60" required autocomplete="off">
+    <div class="actions"><button>{{ t('tok.create') }}</button></div>
+  </form>
+</section>
+<section class="card danger" aria-labelledby="del">
+  <h2 id="del">{{ t('acct.delete.h') }}</h2>
+  <p>{{ t('acct.delete.p') }}</p>
+  <form method="post" action="/account/delete">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="chk"><input type="checkbox" name="confirm" value="1" required><span>{{ t('acct.delete.confirm') }}</span></label>
+    <div class="actions"><button class="warn">{{ t('acct.delete.btn') }}</button></div>
+  </form>
+</section>
+{% endblock %}

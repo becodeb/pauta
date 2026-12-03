@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_composer.html" import card with context %}
+{% block title %}{{ t('composer.title') }} · Pauta{% endblock %}
+{% block scripts %}{% if creator and not busy %}<script src="/static/composer.js" defer></script>{% endif %}{% endblock %}
+{% block content %}
+<h1>{{ t('composer.title') }}</h1>
+<p class="muted name">{{ media.filename }}</p>
+
+{% if busy %}
+  <div class="msg bad" role="alert">{{ t('composer.busy') }} <a href="/posts/{{ busy }}">{{ t('dash.view') }}</a></div>
+{% elif reconnect %}
+  <div class="msg bad" role="alert">{{ t('composer.reconnect') }}</div>
+  <p><a class="btn" href="/login">{{ t('nav.login') }}</a></p>
+{% elif cant_post %}
+  <div class="msg bad" role="alert">{{ t('composer.cant_post', reason=reason_text(cant_post)) }} {{ t('composer.cant_post.retry') }}</div>
+{% else %}
+
+<section class="who card" aria-label="{{ t('composer.posting_to') }}">
+  {% if creator.creator_avatar_url %}<img src="{{ creator.creator_avatar_url }}" alt="" width="48" height="48" referrerpolicy="no-referrer">{% endif %}
+  <div><div class="muted">{{ t('composer.posting_to') }}</div>
+  <strong>{{ creator.creator_nickname or creator.creator_username }}</strong>{% if creator.creator_username %} <span class="muted">@{{ creator.creator_username }}</span>{% endif %}</div>
+</section>
+
+{% if self_only %}<div class="msg" role="note">{{ t('composer.self_only') }}</div>
+{% elif not cfg.audited %}<div class="msg" role="note">{{ t('composer.unaudited') }}</div>{% endif %}
+
+{{ card('composer', '/videos/' ~ media.id ~ '/post', media, creator, form, errors) }}
+{% endif %}
+{% endblock %}

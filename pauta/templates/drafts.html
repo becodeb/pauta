@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_composer.html" import card with context %}
+{% block title %}{{ t('draft.title') }} · Pauta{% endblock %}
+{% block scripts %}{% if creator %}<script src="/static/composer.js" defer></script>{% endif %}{% endblock %}
+{% block content %}
+<h1>{{ t('draft.title') }}</h1>
+<p>{{ t('draft.lead') }}</p>
+
+{% if reconnect %}
+  <div class="msg bad" role="alert">{{ t('composer.reconnect') }}</div>
+  <p><a class="btn" href="/login">{{ t('nav.login') }}</a></p>
+{% elif cant_post %}
+  <div class="msg bad" role="alert">{{ t('composer.cant_post', reason=reason_text(cant_post)) }} {{ t('composer.cant_post.retry') }}</div>
+{% elif creator %}
+  <section class="who card" aria-label="{{ t('composer.posting_to') }}">
+    {% if creator.creator_avatar_url %}<img src="{{ creator.creator_avatar_url }}" alt="" width="48" height="48" referrerpolicy="no-referrer">{% endif %}
+    <div><div class="muted">{{ t('composer.posting_to') }}</div>
+    <strong>{{ creator.creator_nickname or creator.creator_username }}</strong>{% if creator.creator_username %} <span class="muted">@{{ creator.creator_username }}</span>{% endif %}</div>
+  </section>
+  {% if self_only %}<div class="msg" role="note">{{ t('composer.self_only') }}</div>
+  {% elif not cfg.audited %}<div class="msg" role="note">{{ t('composer.unaudited') }}</div>{% endif %}
+{% endif %}
+
+{% for d in items %}
+<article class="draft" id="draft-{{ d.id }}" aria-labelledby="draft-{{ d.id }}-h">
+  <h2 id="draft-{{ d.id }}-h" class="name">{{ d.filename }}</h2>
+  <p class="muted">{{ t('draft.from.' ~ d.source) if has_key('draft.from.' ~ d.source) else d.source }} · {{ fmt_ts(d.created_at) }}</p>
+  {% if creator %}
+    {{ card('draft-form-' ~ d.id, '/drafts/' ~ d.id ~ '/confirm', d.media, creator, d.form, d.errors, draft=d, suggestion=d.suggestion) }}
+  {% endif %}
+  <form method="post" action="/drafts/{{ d.id }}/delete" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec">{{ t('draft.discard') }}</button>
+  </form>
+</article>
+{% else %}<p class="muted">{{ t('draft.none') }}</p>{% endfor %}
+{% endblock %}

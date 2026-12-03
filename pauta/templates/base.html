@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}Pauta{% endblock %}</title>
+<meta name="description" content="{{ t('landing.lead') }}">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/pauta.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">{{ t('nav.skip') }}</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="Pauta"><span class="logo" aria-hidden="true">P</span> Pauta</a>
+    <nav aria-label="Principal">
+      {% if user %}
+        <a href="/dashboard">{{ t('nav.dashboard') }}</a>
+        <a href="/drafts">{{ t('nav.drafts') }}{% if pending %} <span class="count" aria-label="{{ pending }}">{{ pending }}</span>{% endif %}</a>
+        <a href="/account">{{ t('nav.account') }}</a>
+      {% endif %}
+      <a href="/lang/{{ other_lang }}?next={{ request.path|urlencode }}" hreflang="{{ other_lang }}" lang="{{ other_lang }}">{{ t('nav.lang') }}</a>
+      {% if user %}
+        <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">{{ t('nav.logout') }}</button></form>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+{% if flash %}<div class="msg {{ flash.kind }}" role="status">{{ t(flash.key, **flash.args) }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+<footer class="wrap foot">
+  <p>{{ t('footer.disclaimer') }}</p>
+  <p><a href="/terms">{{ t('footer.terms') }}</a> · <a href="/privacy">{{ t('footer.privacy') }}</a> · {{ t('footer.source') }} · <a href="mailto:{{ cfg.contact_email }}">{{ cfg.contact_email }}</a></p>
+</footer>
+<script src="/static/pauta.js" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

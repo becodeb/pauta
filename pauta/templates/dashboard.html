@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dash.title') }} · Pauta{% endblock %}
+{% macro badge(status) %}<span class="badge {{ status }}">{{ t('st.' ~ status) }}</span>{% endmacro %}
+{% block content %}
+<div class="who">
+  {% if user.avatar_url %}<img src="{{ user.avatar_url }}" alt="" width="48" height="48" referrerpolicy="no-referrer">{% endif %}
+  <div><h1>{{ t('dash.hello', name=user.display_name or 'TikTok') }}</h1><p class="muted">{{ t('dash.sub') }}</p></div>
+</div>
+
+{% if pending %}<div class="msg pending" role="status"><strong>{{ t('dash.pending', n=pending) }}</strong> <a class="btn" href="/drafts">{{ t('dash.pending.go') }}</a></div>{% endif %}
+
+<section class="card" aria-labelledby="add">
+  <h2 id="add">{{ t('dash.add') }}</h2>
+  {% if at_limit %}
+    <div class="msg bad">{{ t('dash.limit', n=cfg.max_videos_per_user) }}</div>
+  {% else %}
+  <div class="grid2">
+    <form method="post" action="/videos/upload" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <h3>{{ t('dash.upload') }}</h3>
+      <label class="f" for="video">{{ t('dash.file.label') }}</label>
+      <input id="video" type="file" name="video" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" required aria-describedby="video-help">
+      <p class="muted" id="video-help">{{ t('dash.upload.help', mb=mb) }}</p>
+      <button type="submit">{{ t('dash.upload.btn') }}</button>
+    </form>
+    <form method="post" action="/videos/import">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <h3>{{ t('dash.import') }}</h3>
+      <label class="f" for="url">{{ t('dash.import.label') }}</label>
+      <input id="url" type="url" name="url" inputmode="url" placeholder="https://" required aria-describedby="url-help">
+      <p class="muted" id="url-help">{{ t('dash.import.help', mb=mb) }}</p>
+      <button type="submit" class="sec">{{ t('dash.import.btn') }}</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<section aria-labelledby="ready">
+  <h2 id="ready">{{ t('dash.ready') }}</h2>
+  {% for v in videos %}
+  <div class="card row">
+    <div>
+      <strong class="name">{{ v.filename }}</strong>
+      <div class="muted">{{ (v.size / 1048576)|round(1) }} MB · {% if v.duration %}{{ t('dash.duration', s=v.duration|round|int) }}{% else %}{{ t('dash.duration.unknown') }}{% endif %}</div>
+      <div class="muted">{{ t('dash.keeps', date=fmt_ts(v.expires_at)) }}</div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="/videos/{{ v.id }}">{{ t('dash.compose') }}</a>
+      <form method="post" action="/videos/{{ v.id }}/delete" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec">{{ t('dash.delete') }}</button></form>
+    </div>
+  </div>
+  {% else %}<p class="muted">{{ t('dash.ready.none') }}</p>{% endfor %}
+</section>
+
+<section aria-labelledby="up">
+  <h2 id="up">{{ t('dash.upcoming') }}</h2>
+  <p class="muted">{{ t('dash.tz', tz=tz) }}</p>
+  {% for p in upcoming %}
+  <div class="card row">
+    <div><strong class="name">{{ p.filename }}</strong>
+      <div class="muted">{{ fmt_ts(p.scheduled_at) }} · {{ badge(p.status) }}</div></div>
+    <div class="actions">
+      <a class="btn sec" href="/posts/{{ p.id }}">{{ t('dash.view') }}</a>
+      {% if p.status == 'scheduled' %}<form method="post" action="/posts/{{ p.id }}/cancel" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec">{{ t('dash.cancel') }}</button></form>{% endif %}
+    </div>
+  </div>
+  {% else %}<p class="muted">{{ t('dash.upcoming.none') }}</p>{% endfor %}
+</section>
+
+<section aria-labelledby="hist">
+  <h2 id="hist">{{ t('dash.history') }}</h2>
+  {% for p in history %}
+  <div class="card row">
+    <div><strong class="name">{{ p.filename }}</strong>
+      <div class="muted">{{ fmt_ts(p.updated_at) }} · {{ badge(p.status) }}</div>
+      {% if p.status in ('failed', 'cancelled') and p.fail_reason %}<div class="muted">{{ t('post.reason', reason=reason_text(p.fail_reason)) }}</div>{% endif %}</div>
+    <div class="actions"><a class="btn sec" href="/posts/{{ p.id }}">{{ t('dash.view') }}</a></div>
+  </div>
+  {% else %}<p class="muted">{{ t('dash.history.none') }}</p>{% endfor %}
+</section>
+{% endblock %}

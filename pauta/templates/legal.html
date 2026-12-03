@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('legal.' ~ doc ~ '.title') }} · Pauta{% endblock %}
+{% block content %}
+<article class="legal">
+<h1>{{ t('legal.' ~ doc ~ '.title') }}</h1>
+<p class="muted">{{ t('legal.updated') }}</p>
+{% include 'legal/' ~ doc ~ '_' ~ lang ~ '.html' %}
+</article>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ t('landing.title') }}{% endblock %}
+{% block content %}
+{% if err_key %}<div class="msg bad" role="alert">{{ t(err_key) }}</div>{% endif %}
+<section class="hero">
+  <h1>{{ t('landing.h1') }}</h1>
+  <p class="lead">{{ t('landing.lead') }}</p>
+  <p><a class="btn big" href="/login">{{ t('landing.cta') }}</a></p>
+  <p class="muted">{{ th('landing.consent') }}</p>
+</section>
+<section aria-labelledby="how">
+  <h2 id="how">{{ t('landing.how') }}</h2>
+  <ol class="steps">
+    {% for n in (1, 2, 3, 4) %}
+    <li class="card"><h3>{{ t('landing.step%d.h' % n) }}</h3><p>{{ t('landing.step%d.p' % n) }}</p></li>
+    {% endfor %}
+  </ol>
+</section>
+<section aria-labelledby="trust">
+  <h2 id="trust">{{ t('landing.trust.h') }}</h2>
+  <ul class="ticks">
+    {% for n in (1, 2, 3, 4) %}<li>{{ t('landing.trust.%d' % n) }}</li>{% endfor %}
+  </ul>
+  <p><a class="btn" href="/login">{{ t('landing.cta') }}</a></p>
+</section>
+{% endblock %}

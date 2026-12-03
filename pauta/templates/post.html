@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ t('post.title') }} · Pauta{% endblock %}
+{% block head %}{% if active %}<meta http-equiv="refresh" content="6">{% endif %}{% endblock %}
+{% block content %}
+<h1>{{ t('post.title') }}</h1>
+<p class="muted">{{ post.filename }}</p>
+{% set kind = 'ok' if post.status == 'published' else 'bad' if post.status == 'failed' else '' %}
+<div class="msg {{ kind }}" role="status">
+  <strong>{{ t('st.' ~ post.status) }}</strong>
+  {% if post.status in ('processing', 'published', 'failed') and post.tiktok_status and has_key('st.tt.' ~ post.tiktok_status) %}
+    <div>{{ t('st.tt.' ~ post.tiktok_status) }}</div>
+  {% endif %}
+</div>
+{% if post.status == 'failed' %}<p>{{ t('post.reason', reason=reason_text(post.fail_reason)) }}</p>{% endif %}
+{% if post.status == 'scheduled' %}
+  <p>{{ t('post.scheduled.note') }}</p>
+  {% if post.fail_reason %}<p class="msg">{{ t('post.retry.note', reason=reason_text(post.fail_reason)) }}</p>{% endif %}
+{% elif post.status in ('publishing', 'processing') %}<p>{{ t('post.processing.note') }}</p>
+{% elif post.status == 'published' %}<p>{{ t('post.done.note') }}</p>
+{% elif post.status == 'cancelled' %}<p>{{ t('post.cancelled') }}</p>{% endif %}
+<dl class="facts">
+  <dt>{{ t('post.account') }}</dt><dd>{{ settings.get('creator_nickname') }}{% if settings.get('creator_username') %} (@{{ settings.creator_username }}){% endif %}</dd>
+  <dt>{{ t('post.when') }}</dt><dd>{{ fmt_ts(post.scheduled_at, post.tz) }} ({{ post.tz }})</dd>
+  <dt>{{ t('post.privacy') }}</dt><dd>{{ t('composer.privacy.' ~ settings.privacy_level) }}</dd>
+  <dt>{{ t('post.consent') }}</dt><dd>{{ fmt_ts(post.consent_at, post.tz) }} ({{ post.tz }})</dd>
+</dl>
+{% if settings.caption %}<blockquote class="caption">{{ settings.caption }}</blockquote>{% endif %}
+<div class="actions">
+  {% if post.status == 'published' and post_ids and settings.get('creator_username') %}
+    <a class="btn" href="https://www.tiktok.com/@{{ settings.creator_username|urlencode }}/video/{{ post_ids[0]|urlencode }}" target="_blank" rel="noopener">{{ t('post.link') }}</a>
+  {% endif %}
+  {% if post.status == 'scheduled' %}
+    <form method="post" action="/posts/{{ post.id }}/cancel" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec">{{ t('post.cancel') }}</button></form>
+  {% endif %}
+  <a class="btn sec" href="/dashboard">{{ t('post.back') }}</a>
+</div>
+{% endblock %}

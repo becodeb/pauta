@@ -1,0 +1,92 @@
+{# The composer form, shared by the single-video page and every card in "Pendientes de confirmar".
+   fid: unique form id. draft: the post row when this card confirms a draft (then only "Confirmar y programar"
+   is offered and the draft's suggestions are shown as plain text, never as a preselected choice). #}
+{% macro card(fid, action, media, creator, form, errors, draft=None, suggestion=None) %}
+{% if errors %}<div class="msg bad" role="alert"><strong>{{ t('composer.nothing_sent') }}</strong><ul>{% for e in errors %}<li>{{ t('composer.err.' ~ e) }}</li>{% endfor %}</ul></div>{% endif %}
+<form id="{{ fid }}" class="composer" method="post" action="{{ action }}"
+      data-max="{{ creator.max_video_post_duration_sec or 0 }}" data-dur="{{ media.duration or 0 }}"
+      data-m-privacy="{{ t('composer.block.privacy') }}" data-m-commercial="{{ t('composer.block.commercial') }}"
+      data-m-consent="{{ t('composer.block.consent') }}" data-m-schedule="{{ t('composer.block.schedule') }}"
+      data-m-over="{{ t('composer.block.over') }}" data-m-branded="{{ t('composer.privacy.branded_hint') }}">
+  <button type="submit" class="guard" disabled tabindex="-1" aria-hidden="true"></button>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="tz" value="{{ tz }}">
+
+  <section class="card" aria-labelledby="{{ fid }}-pv">
+    <h2 id="{{ fid }}-pv">{{ t('composer.preview') }}</h2>
+    <video controls preload="metadata" playsinline src="/videos/{{ media.id }}/preview"></video>
+    <div class="msg bad" data-over hidden role="alert">{{ t('composer.over', max=creator.max_video_post_duration_sec or 0) }}</div>
+  </section>
+
+  {% if suggestion %}
+  <section class="card suggest" aria-labelledby="{{ fid }}-sg">
+    <h2 id="{{ fid }}-sg">{{ t('draft.suggest.h') }}</h2>
+    <p class="muted">{{ t('draft.suggest.p') }}</p>
+    <ul>
+      {% if suggestion.privacy %}<li>{{ t('draft.suggest.privacy', value=(t('composer.privacy.' ~ suggestion.privacy) if has_key('composer.privacy.' ~ suggestion.privacy) else suggestion.privacy)) }}</li>{% endif %}
+      {% if suggestion.interactions %}<li>{{ t('draft.suggest.interactions', value=suggestion.interactions) }}</li>{% endif %}
+      {% if suggestion.commercial %}<li>{{ t('draft.suggest.commercial', value=suggestion.commercial) }}</li>{% endif %}
+      {% if suggestion.aigc %}<li>{{ t('draft.suggest.aigc') }}</li>{% endif %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <label class="f" for="{{ fid }}-caption">{{ t('composer.caption') }}</label>
+  <textarea id="{{ fid }}-caption" name="caption" rows="6" maxlength="{{ max_caption }}">{{ form.get('caption', '') }}</textarea>
+  <div class="muted" data-count aria-live="off">{{ t('composer.count', n=(form.get('caption', '')|length), max=max_caption) }}</div>
+
+  <label class="f" for="{{ fid }}-privacy">{{ t('composer.privacy') }}</label>
+  <select id="{{ fid }}-privacy" name="privacy" required>
+    <option value="" disabled {{ 'selected' if not form.get('privacy') }}>{{ t('composer.privacy.placeholder') }}</option>
+    {% for o in creator.privacy_level_options or [] %}
+    <option value="{{ o }}" {{ 'selected' if form.get('privacy') == o }}>{{ t('composer.privacy.' ~ o) if has_key('composer.privacy.' ~ o) else o }}</option>
+    {% endfor %}
+  </select>
+  <div class="muted" data-note="private" hidden>{{ t('composer.privacy.branded_hint') }}</div>
+
+  <fieldset>
+    <legend>{{ t('composer.interactions') }}</legend>
+    {% for field, key, off in (('allow_comment', 'composer.allow_comment', creator.comment_disabled), ('allow_duet', 'composer.allow_duet', creator.duet_disabled), ('allow_stitch', 'composer.allow_stitch', creator.stitch_disabled)) %}
+    <label class="chk{{ ' off' if off }}"><input type="checkbox" name="{{ field }}" value="1" {{ 'disabled' if off }} {{ 'checked' if form.get(field) == '1' and not off }}><span>{{ t(key) }}{% if off %} <span class="muted">{{ t('composer.interaction_off') }}</span>{% endif %}</span></label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>{{ t('composer.disclosure') }}</legend>
+    <label class="chk"><input type="checkbox" name="commercial" value="1" {{ 'checked' if form.get('commercial') == '1' }}><span>{{ t('composer.disclosure.toggle') }}</span></label>
+    <div data-commercial hidden>
+      <label class="chk"><input type="checkbox" name="brand_organic" value="1" {{ 'checked' if form.get('brand_organic') == '1' }}><span>{{ t('composer.disclosure.organic') }} <span class="muted">{{ t('composer.disclosure.organic.tag') }}</span></span></label>
+      <label class="chk"><input type="checkbox" name="brand_content" value="1" {{ 'checked' if form.get('brand_content') == '1' }}><span>{{ t('composer.disclosure.branded') }} <span class="muted">{{ t('composer.disclosure.branded.tag') }}</span></span></label>
+      <div class="msg bad" data-need hidden>{{ t('composer.disclosure.need') }}</div>
+      <div class="box" data-label="organic" hidden>{{ t('composer.disclosure.label.organic') }}</div>
+      <div class="box" data-label="paid" hidden>{{ t('composer.disclosure.label.paid') }}</div>
+    </div>
+  </fieldset>
+
+  <label class="chk"><input type="checkbox" name="aigc" value="1" {{ 'checked' if form.get('aigc') == '1' }}><span>{{ t('composer.aigc') }} <span class="muted">{{ t('composer.aigc.help') }}</span></span></label>
+
+  <label class="chk"><input type="checkbox" name="consent" value="1" {{ 'checked' if form.get('consent') == '1' }}><span>{{ t('composer.consent') }}</span></label>
+
+  <p class="decl" data-decl="music">{{ th('composer.decl.music', music=music_url) }}</p>
+  <p class="decl" data-decl="branded" hidden>{{ th('composer.decl.branded', music=music_url, branded=branded_url) }}</p>
+  <p class="muted">{{ t('composer.processing') }}</p>
+
+  <section class="card" aria-labelledby="{{ fid }}-sch">
+    <h2 id="{{ fid }}-sch">{{ t('composer.schedule') }}</h2>
+    <label class="f" for="{{ fid }}-schedule_at">{{ th('composer.schedule.at', tz=tz_label) }}</label>
+    <input id="{{ fid }}-schedule_at" type="datetime-local" name="schedule_at" value="{{ form.get('schedule_at', '') }}">
+    <p class="muted">{{ t('composer.schedule.help' if not draft else 'draft.schedule.help', latest=fmt_ts(media.expires_at - 3600) ~ ' (' ~ tz ~ ')') }}</p>
+  </section>
+
+  <div class="muted" data-block role="status"></div>
+  <div class="actions">
+    {% if draft %}
+    <button type="submit" name="action" value="schedule" disabled>{{ t('draft.confirm') }}</button>
+    {% else %}
+    <button type="submit" name="action" value="now" disabled>{{ t('composer.now') }}</button>
+    <button type="submit" name="action" value="schedule" class="sec" disabled>{{ t('composer.schedule.btn') }}</button>
+    <a class="btn sec" href="/dashboard">{{ t('post.back') }}</a>
+    {% endif %}
+  </div>
+</form>
+{% endmacro %}

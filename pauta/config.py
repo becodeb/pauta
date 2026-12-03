@@ -20,6 +20,7 @@ class Config:
     max_videos_per_user: int = 10
     run_scheduler: bool = True
     contact_email: str = "becodestudio@gmail.com"
+    video_source: str = "pull_from_url"  # or "file_upload" (no domain verification needed)
     draft_prefill_toggles: bool = False  # pre-check interaction/AI/commercial boxes from a draft (see README)
 
     @property
@@ -54,6 +55,7 @@ class Config:
             data_dir=e.get("DATA_DIR") or "/data",
             media_max_mb=int(e.get("MEDIA_MAX_MB") or 300),
             media_ttl_days=int(e.get("MEDIA_TTL_DAYS") or 7),
+            video_source=(e.get("VIDEO_SOURCE") or "pull_from_url").lower(),
             port=port,
             audited=(e.get("TIKTOK_AUDITED", "").lower() in ("1", "true", "yes")),
             max_videos_per_user=int(e.get("MAX_VIDEOS_PER_USER") or 10),

@@ -91,6 +91,28 @@ class PublishTests(SchedulerBase):
         self.assertEqual(self.post_row(pid)["fail_reason"], "reauth_required")
 
 
+class FileUploadTests(SchedulerBase):
+    def test_file_upload_sends_size_then_puts_the_file(self):
+        self.ctx.publisher.cfg.video_source = "file_upload"
+        pid = self.due_post(settings={"caption": "hola", "privacy_level": "SELF_ONLY"})
+        self.tick()
+        body = self.http.of("video/init/")[0][3]
+        size = __import__("os").path.getsize(self.media_path)
+        self.assertEqual(body["source_info"], {"source": "FILE_UPLOAD", "video_size": size,
+                                               "chunk_size": size, "total_chunk_count": 1})
+        puts = [c for c in self.http.calls if c[0] == "PUT"]
+        self.assertEqual(len(puts), 1)
+        self.assertEqual(puts[0][2]["Content-Range"], "bytes 0-%d/%d" % (size - 1, size))
+        self.assertEqual(self.post_row(pid)["status"], "processing")
+
+    def test_failed_chunk_upload_is_retried_later(self):
+        self.ctx.publisher.cfg.video_source = "file_upload"
+        self.http.put_status = 500
+        pid = self.due_post()
+        self.tick()
+        self.assertNotEqual(self.post_row(pid)["status"], "processing")
+
+
 class RetryTests(SchedulerBase):
     def test_transient_error_retries_with_backoff_then_gives_up(self):
         pid = self.due_post()

@@ -40,6 +40,7 @@ The image honors `PORT` (Coolify injects 80) and runs as uid 10001. If you bind-
 | `DATA_DIR` | `/data` | SQLite database (`pauta.sqlite3`), media and scheduler lock. Mount a persistent volume here. |
 | `MEDIA_MAX_MB` | `300` | Maximum size per video. |
 | `MEDIA_TTL_DAYS` | `7` | Days a video is kept; also the scheduling horizon. |
+| `VIDEO_SOURCE` | `pull_from_url` | `pull_from_url` (TikTok downloads the signed URL; needs the domain or URL prefix verified in your TikTok app) or `file_upload` (Pauta uploads the file in chunks; no verification needed). |
 | `TIKTOK_AUDITED` | off | Set to `1` once TikTok approved your Direct Post audit; it removes the "only private posts" notice. |
 | `MAX_VIDEOS_PER_USER` | `10` | Stored videos per user (drafts count). |
 | `DRAFT_PREFILL_TOGGLES` | off | Pre-check the interaction, AI and commercial boxes from a draft's suggestions. Off by default, see "Limitations". |

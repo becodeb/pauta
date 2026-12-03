@@ -83,10 +83,17 @@ class FakeHttp:
             if self.init_error:
                 return self.init_error[1], {"error": {"code": self.init_error[0], "message": "m"}}
             self.publish_seq += 1
-            return 200, {"data": {"publish_id": "v_pub_%d" % self.publish_seq}, "error": {"code": "ok"}}
+            data = {"publish_id": "v_pub_%d" % self.publish_seq}
+            if json_body["source_info"]["source"] == "FILE_UPLOAD":
+                data["upload_url"] = "https://open-upload.example/upload/%d" % self.publish_seq
+            return 200, {"data": data, "error": {"code": "ok"}}
         if url.endswith("status/fetch/"):
             return 200, {"data": self.status_data, "error": {"code": "ok"}}
         raise AssertionError("unexpected url " + url)
+
+    def put_bytes(self, url, data, headers, timeout=300):
+        self.calls.append(("PUT", url, headers, len(data), None))
+        return getattr(self, "put_status", 201)
 
     def of(self, suffix):
         return [c for c in self.calls if c[1].endswith(suffix)]

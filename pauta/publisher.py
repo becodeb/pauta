@@ -95,7 +95,10 @@ class Publisher:
             self.db.x("UPDATE posts SET settings=? WHERE id=?", (json.dumps(settings), post_id))
             url = self.cfg.base_url + mediamod.signed_path(self.cfg.secret_key, m["id"], now=self.clock())
             sent = True
-            data = self.tt.direct_post(post["user_id"], composer.post_info(settings), url)
+            if self.cfg.video_source == "file_upload":
+                data = self.tt.upload_post(post["user_id"], composer.post_info(settings), m["path"])
+            else:
+                data = self.tt.direct_post(post["user_id"], composer.post_info(settings), url)
         except ReauthRequired:
             self._finish(post_id, "failed", "reauth_required")
             return "failed"

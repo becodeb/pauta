@@ -4,6 +4,7 @@ Tokens live in the `users` table. They are refreshed on demand (with refresh-tok
 never written to logs.
 """
 import json
+import os
 import logging
 import threading
 import time
@@ -20,6 +21,9 @@ REFRESH_MARGIN = 300
 
 TRANSIENT_CODES = {"rate_limit_exceeded", "internal_error", "spam_risk_too_many_posts", "reached_active_user_cap",
                    "network_error"}
+
+
+CHUNK_SIZE = 10 * 1024 * 1024
 
 
 class TikTokError(Exception):
@@ -62,6 +66,17 @@ class Http:
         except ValueError:
             body = {}
         return status, body if isinstance(body, dict) else {}
+
+    def put_bytes(self, url, data, headers, timeout=300):
+        """PUT one upload chunk; returns the HTTP status. Network failures raise TikTokError('network_error')."""
+        req = urllib.request.Request(url, data=data, headers=headers, method="PUT")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status
+        except urllib.error.HTTPError as err:
+            return err.code
+        except (urllib.error.URLError, TimeoutError, OSError) as err:
+            raise TikTokError("network_error", type(err).__name__)
 
 
 class TikTok:
@@ -156,6 +171,32 @@ class TikTok:
         return self.call(user_id, "/v2/post/publish/video/init/", {
             "post_info": post_info,
             "source_info": {"source": "PULL_FROM_URL", "video_url": video_url}}, ambiguous_on_network=True)
+
+    def upload_post(self, user_id, post_info, path, chunk_size=CHUNK_SIZE):
+        """Direct Post via FILE_UPLOAD: no domain verification needed. Chunks follow TikTok's media transfer
+        guide (5-64 MB each, the last one absorbs the remainder; a file under the chunk size goes in one piece)."""
+        size = os.path.getsize(path)
+        count = max(1, size // chunk_size)
+        data = self.call(user_id, "/v2/post/publish/video/init/", {
+            "post_info": post_info,
+            "source_info": {"source": "FILE_UPLOAD", "video_size": size,
+                            "chunk_size": chunk_size if count > 1 else size, "total_chunk_count": count}},
+            ambiguous_on_network=True)
+        upload_url = data.get("upload_url")
+        if not upload_url:
+            raise TikTokError("upload_url_missing")
+        with open(path, "rb") as f:
+            for i in range(count):
+                start = i * chunk_size
+                end = size if i == count - 1 else start + chunk_size
+                f.seek(start)
+                chunk = f.read(end - start)
+                status = self.http.put_bytes(upload_url, chunk, {
+                    "Content-Type": "video/mp4", "Content-Length": str(len(chunk)),
+                    "Content-Range": "bytes %d-%d/%d" % (start, end - 1, size)})
+                if status >= 400:
+                    raise TikTokError("upload_failed", "chunk %d HTTP %d" % (i, status), status)
+        return data
 
     def post_status(self, user_id, publish_id):
         return self.call(user_id, "/v2/post/publish/status/fetch/", {"publish_id": publish_id})

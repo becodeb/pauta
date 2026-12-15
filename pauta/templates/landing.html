@@ -1,26 +1,54 @@
 {% extends "base.html" %}
 {% block title %}{{ t('landing.title') }}{% endblock %}
 {% block content %}
+{% set days = cfg.media_ttl_days %}
 {% if err_key %}<div class="msg bad" role="alert">{{ t(err_key) }}</div>{% endif %}
 <section class="hero">
   <h1>{{ t('landing.h1') }}</h1>
   <p class="lead">{{ t('landing.lead') }}</p>
-  <p><a class="btn big" href="/login">{{ t('landing.cta') }}</a></p>
+  <p class="cta"><a class="btn big" href="/login">{{ t('landing.cta') }}</a> <span class="muted">{{ t('landing.cta.note') }}</span></p>
   <p class="muted">{{ th('landing.consent') }}</p>
 </section>
+
 <section aria-labelledby="how">
   <h2 id="how">{{ t('landing.how') }}</h2>
-  <ol class="steps">
-    {% for n in (1, 2, 3, 4) %}
-    <li class="card"><h3>{{ t('landing.step%d.h' % n) }}</h3><p>{{ t('landing.step%d.p' % n) }}</p></li>
+  <ol class="steps three">
+    {% for n in (1, 2, 3) %}
+    <li class="card"><span class="num" aria-hidden="true">{{ n }}</span><h3>{{ t('landing.step%d.h' % n) }}</h3><p>{{ t('landing.step%d.p' % n, days=days) }}</p></li>
     {% endfor %}
   </ol>
 </section>
+
+<section aria-labelledby="who">
+  <h2 id="who">{{ t('landing.who.h') }}</h2>
+  <ul class="audience">
+    {% for n in (1, 2, 3) %}
+    <li><h3>{{ t('landing.who.%d.h' % n) }}</h3><p>{{ t('landing.who.%d.p' % n) }}</p></li>
+    {% endfor %}
+  </ul>
+</section>
+
 <section aria-labelledby="trust">
   <h2 id="trust">{{ t('landing.trust.h') }}</h2>
   <ul class="ticks">
-    {% for n in (1, 2, 3, 4) %}<li>{{ t('landing.trust.%d' % n) }}</li>{% endfor %}
+    {% for n in (1, 2, 3, 4) %}<li>{{ t('landing.trust.%d' % n, days=days) }}</li>{% endfor %}
   </ul>
+</section>
+
+<section aria-labelledby="faq">
+  <h2 id="faq">{{ t('landing.faq.h') }}</h2>
+  <div class="faq">
+    {% for k in ('perm', 'privacy', 'delete', 'free', 'private', 'tiktok') %}
+    {% if k != 'private' or not cfg.audited %}
+    <details><summary>{{ t('landing.faq.%s.q' % k) }}</summary><p>{{ th('landing.faq.%s.a' % k, days=days) }}</p></details>
+    {% endif %}
+    {% endfor %}
+  </div>
+</section>
+
+<section aria-labelledby="help" class="card help">
+  <h2 id="help">{{ t('landing.help.h') }}</h2>
+  <p>{{ th('landing.help.p', email=cfg.contact_email) }}</p>
   <p><a class="btn" href="/login">{{ t('landing.cta') }}</a></p>
 </section>
 {% endblock %}

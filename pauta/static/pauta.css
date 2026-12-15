@@ -38,6 +38,20 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 @media (min-width:640px){.steps{grid-template-columns:1fr 1fr}}
 .steps .card{margin:8px 0}
 .ticks{padding-left:1.2em}
+.lead{font-size:1.1rem}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+@media (min-width:720px){.steps.three{grid-template-columns:repeat(3,1fr)}}
+.steps h3{margin:4px 0 6px;font-size:1.05rem}
+.steps p,.audience p{margin:0}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:99px;background:var(--accent);color:var(--accent-fg);font-weight:700}
+.audience{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.audience li{border-left:3px solid var(--accent);padding:2px 12px}
+.audience h3{margin:0 0 4px;font-size:1rem}
+.faq details{border-bottom:1px solid var(--line);padding:10px 0}
+.faq summary{cursor:pointer;font-weight:600;min-height:28px}
+.faq details p{margin:8px 0 0}
+.help{margin-top:32px}
+.help h2{margin-top:0}
 .who{display:flex;align-items:center;gap:12px}
 .who img{border-radius:50%;object-fit:cover;flex:none}
 .who h1{margin:0}

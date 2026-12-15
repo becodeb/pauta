@@ -192,6 +192,17 @@ class HealthAndLegalTests(Base):
         self.assertIn("TikTok", html)
         self.assertIn("afiliada", html)
 
+    def test_landing_explains_product_faq_and_support(self):
+        html = self.c.get("/").get_data(as_text=True)
+        self.assertIn("Vos confirmás cada post", html)
+        self.assertIn("Preguntas frecuentes", html)
+        self.assertIn('href="mailto:', html)
+        self.assertIn('href="https://github.com/becodeb/pauta"', html)
+        self.assertNotIn("{days}", html)
+        self.assertNotIn("{email}", html)
+        en = self.c.get("/", headers={"Accept-Language": "en"}).get_data(as_text=True)
+        self.assertIn("You confirm every post", en)
+
     def test_verification_file_served_only_when_present(self):
         import os
         os.makedirs(os.path.join(self.tmp, "verify"))

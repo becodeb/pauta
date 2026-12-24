@@ -75,8 +75,11 @@ def register(app, ctx, add_media):
         if drafts.count_open(db, uid) >= drafts.MAX_OPEN_DRAFTS:
             return fail(409, "too_many_drafts", "Confirm or delete some drafts first.")
         used = db.one("SELECT COUNT(*) AS n FROM media WHERE user_id=? AND deleted_at IS NULL", (uid,))["n"]
-        if used >= cfg.max_videos_per_user:
+        limit = cfg.video_limit(uid)
+        if limit is not None and used >= limit:
             return fail(409, "media_limit", "The account already stores the maximum number of videos.")
+        if cfg.disk_low():
+            return fail(507, "disk_low", "The server is low on disk space; try again later.")
         mid = mediamod.new_id()
         try:
             path, mime, size, name = mediamod.import_from_url(cfg, uid, mid, url, fetcher=ctx.fetcher)

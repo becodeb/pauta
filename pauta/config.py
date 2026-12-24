@@ -1,9 +1,14 @@
 """Runtime configuration, read once from environment variables."""
 import os
 import secrets
+import shutil
 from dataclasses import dataclass
 
 CONSENT_VERSION = "2026-12-03"
+
+
+def _ids(raw):
+    return frozenset(int(x) for x in (raw or "").replace(" ", "").split(",") if x.isdigit())
 
 
 @dataclass
@@ -22,7 +27,19 @@ class Config:
     contact_email: str = "becodestudio@gmail.com"
     video_source: str = "pull_from_url"  # or "file_upload" (no domain verification needed)
     draft_prefill_toggles: bool = False  # pre-check interaction/AI/commercial boxes from a draft (see README)
-    one_tap_users: frozenset = frozenset()  # Pauta user ids whose quick-approval list has one "Approve + Public" button
+    one_tap_users: frozenset = frozenset()
+    unlimited_video_users: frozenset = frozenset()  # Pauta user ids without the stored-video limit
+    min_free_mb: int = 2048  # refuse new videos when DATA_DIR has less free disk than this  # Pauta user ids whose quick-approval list has one "Approve + Public" button
+
+    def video_limit(self, user_id):
+        """Stored-video limit for this user, or None when the account has no limit."""
+        return None if user_id in self.unlimited_video_users else self.max_videos_per_user
+
+    def disk_low(self):
+        try:
+            return shutil.disk_usage(self.data_dir).free < self.min_free_mb * 1024 * 1024
+        except OSError:
+            return False
 
     @property
     def redirect_uri(self):
@@ -63,6 +80,8 @@ class Config:
             run_scheduler=(e.get("PAUTA_SCHEDULER", "1").lower() not in ("0", "false", "no")),
             contact_email=e.get("CONTACT_EMAIL") or "becodestudio@gmail.com",
             draft_prefill_toggles=(e.get("DRAFT_PREFILL_TOGGLES", "").lower() in ("1", "true", "yes")),
+            unlimited_video_users=_ids(e.get("NO_VIDEO_LIMIT_USERS")),
+            min_free_mb=int(e.get("MIN_FREE_MB") or 2048),
             one_tap_users=frozenset(int(x) for x in (e.get("ONE_TAP_USERS") or "").replace(" ", "").split(",") if x.isdigit()),
         )
         return cfg

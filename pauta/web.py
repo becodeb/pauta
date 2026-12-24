@@ -351,7 +351,7 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
                        " AND p.status IN ('published','failed','cancelled') ORDER BY p.updated_at DESC LIMIT 50", (uid,))
         count = db.one("SELECT COUNT(*) AS n FROM media WHERE user_id=? AND deleted_at IS NULL", (uid,))["n"]
         return page("dashboard.html", videos=videos, upcoming=upcoming, history=history,
-                    at_limit=count >= cfg.max_videos_per_user, mb=cfg.media_max_mb)
+                    at_limit=cfg.video_limit(uid) is not None and count >= cfg.video_limit(uid), mb=cfg.media_max_mb)
 
     def add_media(user_id, media_id, path, mime, size, filename, source):
         now = int(clock())
@@ -362,7 +362,8 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
 
     def media_slot_available():
         n = db.one("SELECT COUNT(*) AS n FROM media WHERE user_id=? AND deleted_at IS NULL", (g.user["id"],))["n"]
-        return n < cfg.max_videos_per_user
+        limit = cfg.video_limit(g.user["id"])
+        return (limit is None or n < limit) and not cfg.disk_low()
 
     @app.post("/videos/upload")
     @login_required
@@ -673,6 +674,29 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
                    and "PUBLIC_TO_EVERYONE" in (creator.get("privacy_level_options") or []))
         return page("approve.html", items=items, row_tz=zones.pop() if len(zones) == 1 else "", creator=creator, cant_post=cant_post, reconnect=reconnect,
                     self_only=bool(creator) and composer.can_only_self_only(creator), one_tap=one_tap)
+
+    @app.get("/watch")
+    @login_required
+    def watch_view():
+        """Every video that has not aired yet (pending approval or scheduled), one below the other."""
+        rows = db.q("SELECT p.*, m.filename FROM posts p JOIN media m ON m.id=p.media_id"
+                    " WHERE p.user_id=? AND p.status IN ('draft','scheduled','publishing','processing')"
+                    " AND m.deleted_at IS NULL ORDER BY (p.scheduled_at=0), p.scheduled_at, p.id", (g.user["id"],))
+        one_tap = False
+        if g.user["id"] in cfg.one_tap_users and any(p["status"] == "draft" for p in rows):
+            try:
+                creator = tt.creator_info(g.user["id"])
+                one_tap = "PUBLIC_TO_EVERYONE" in (creator.get("privacy_level_options") or [])
+            except TikTokError:  # includes ReauthRequired: approving falls back to the quick list
+                one_tap = False
+        items = []
+        for p in rows:
+            s = json.loads(p["settings"])
+            items.append(dict(id=p["id"], media_id=p["media_id"], caption=s.get("caption", ""),
+                              draft=p["status"] == "draft", aigc=bool(s.get("aigc")),
+                              comment=bool(s.get("allow_comment")),
+                              when=short_ts(p["scheduled_at"], p["tz"]) if p["scheduled_at"] else ""))
+        return page("watch.html", items=items, one_tap=one_tap)
 
     @app.post("/approve/<int:post_id>")
     @login_required

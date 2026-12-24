@@ -45,6 +45,8 @@ The image honors `PORT` (Coolify injects 80) and runs as uid 10001. If you bind-
 | `MAX_VIDEOS_PER_USER` | `10` | Stored videos per user (drafts count). |
 | `DRAFT_PREFILL_TOGGLES` | off | Pre-check the interaction, AI and commercial boxes from a draft's suggestions. Off by default, see "Limitations". |
 | `ONE_TAP_USERS` | empty | Comma-separated Pauta user ids whose quick-approval list shows one "Approve + Public" button and pre-checks comments from the draft. Opt-in per account; it departs from TikTok's no-default privacy guideline, so leave it empty on an app under audit. |
+| `NO_VIDEO_LIMIT_USERS` | empty | Comma-separated Pauta user ids without the `MAX_VIDEOS_PER_USER` limit. |
+| `MIN_FREE_MB` | 2048 | New videos are refused (API: HTTP 507 `disk_low`) when `DATA_DIR` has less free disk than this. |
 | `PAUTA_SCHEDULER` | on | `0` disables the scheduler thread (used by tests). |
 | `CONTACT_EMAIL` | `becodestudio@gmail.com` | Shown in the legal pages and footer. |
 

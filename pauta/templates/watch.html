@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ t('watch.title') }} · Pauta{% endblock %}
+{% block scripts %}<script src="/static/watch.js" defer></script>{% endblock %}
+{% block content %}
+<h1 class="ah">{{ t('watch.title') }}</h1>
+{% if items %}
+{% if one_tap %}
+<div class="fine">
+  <p data-decl="music">{{ th('composer.decl.music', music=music_url) }}</p>
+  <p>{{ t('approve.consent_public') }}</p>
+</div>
+{% endif %}
+<ul class="wlist" id="wlist" data-csrf="{{ csrf }}" data-m-error="{{ t('approve.error') }}" data-m-scheduled="{{ t('watch.scheduled') }}">
+{% for d in items %}
+  <li class="wrow" id="post-{{ d.id }}" data-id="{{ d.id }}">
+    <video class="wvideo" controls playsinline preload="none" data-src="/videos/{{ d.media_id }}/preview"></video>
+    <div class="wmeta">
+      <strong class="wtitle">{{ d.caption or t('approve.untitled') }}</strong>
+      <div class="muted">{{ d.when or t('approve.no_time') }} ·
+        <span class="wstate{{ ' wpending' if d.draft }}">{{ t('watch.pending') if d.draft else t('watch.scheduled') }}</span></div>
+    </div>
+    {% if d.draft %}
+      {% if one_tap %}
+      <button type="button" class="wapprove" data-approve data-comment="{{ '1' if d.comment }}" data-aigc="{{ '1' if d.aigc }}">{{ t('approve.btn_public') }}</button>
+      {% else %}
+      <a class="wapprove-link" href="/approve#draft-{{ d.id }}">{{ t('approve.btn') }}</a>
+      {% endif %}
+      <div class="aerr msg bad" role="alert" hidden></div>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="muted">{{ t('watch.none') }}</p>
+{% endif %}
+{% endblock %}

@@ -37,7 +37,8 @@ class ApproveTests(ApiBase):
         self.assertNotIn("De Bob", html)
         self.assertNotIn("Ya programado", html)
         self.assertLess(html.index("Dos"), html.index("Uno"))  # 07/12 09:00 comes before 08/12 18:30
-        self.assertIn("2026-12-08 18:30 (America/Argentina/Buenos_Aires)", html)
+        self.assertIn("mar 08/12 18:30", html)
+        self.assertEqual(html.count("Horarios en America/Argentina/Buenos_Aires"), 1)  # the zone is stated once
         self.assertEqual(self.status(other), "draft")
 
     def test_header_shows_creator_and_music_sentence_before_any_button(self):

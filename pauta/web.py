@@ -130,6 +130,11 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
         zone = ZoneInfo(tz or g.tz)
         return datetime.fromtimestamp(ts, zone).strftime("%Y-%m-%d %H:%M")
 
+    def short_ts(ts, tz, with_zone=False):
+        d = datetime.fromtimestamp(ts, ZoneInfo(tz))
+        day = i18n.translate(g.lang, "approve.day." + str(d.weekday()))
+        return d.strftime(day + " %d/%m %H:%M") + (" (" + tz + ")" if with_zone else "")
+
     def reason_text(code):
         key = "err." + str(code)
         text = i18n.translate(g.lang, key)
@@ -654,12 +659,14 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
                 reconnect = True
             except TikTokError as err:
                 cant_post = err.code
+        zones = {p["tz"] for p in rows if p["scheduled_at"]}
+        mixed = len(zones) > 1  # one zone is stated once in the header; several are stated per row
         items = []
         for p in rows:
             s = json.loads(p["settings"])
             items.append(dict(id=p["id"], media_id=p["media_id"], caption=s.get("caption", ""),
-                              when=fmt_ts(p["scheduled_at"], p["tz"]) + " (" + p["tz"] + ")" if p["scheduled_at"] else ""))
-        return page("approve.html", items=items, creator=creator, cant_post=cant_post, reconnect=reconnect,
+                              when=short_ts(p["scheduled_at"], p["tz"], mixed) if p["scheduled_at"] else ""))
+        return page("approve.html", items=items, row_tz=zones.pop() if len(zones) == 1 else "", creator=creator, cant_post=cant_post, reconnect=reconnect,
                     self_only=bool(creator) and composer.can_only_self_only(creator))
 
     @app.post("/approve/<int:post_id>")

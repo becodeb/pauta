@@ -5,6 +5,7 @@
 {% block content %}
 <h1>{{ t('draft.title') }}</h1>
 <p>{{ t('draft.lead') }}</p>
+{% if items %}<p><a href="/approve">{{ t('approve.link') }}</a></p>{% endif %}
 
 {% if reconnect %}
   <div class="msg bad" role="alert">{{ t('composer.reconnect') }}</div>

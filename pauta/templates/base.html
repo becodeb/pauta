@@ -19,6 +19,7 @@
       {% if user %}
         <a href="/dashboard">{{ t('nav.dashboard') }}</a>
         <a href="/drafts">{{ t('nav.drafts') }}{% if pending %} <span class="count" aria-label="{{ pending }}">{{ pending }}</span>{% endif %}</a>
+        <a href="/approve">{{ t('nav.approve') }}</a>
         <a href="/account">{{ t('nav.account') }}</a>
       {% endif %}
       <a href="/lang/{{ other_lang }}?next={{ request.path|urlencode }}" hreflang="{{ other_lang }}" lang="{{ other_lang }}">{{ t('nav.lang') }}</a>

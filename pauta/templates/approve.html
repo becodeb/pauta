@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ t('approve.title') }} · Pauta{% endblock %}
+{% block scripts %}<script src="/static/approve.js" defer></script>{% endblock %}
+{% block content %}
+<h1>{{ t('approve.title') }}</h1>
+
+{% if reconnect %}
+  <div class="msg bad" role="alert">{{ t('composer.reconnect') }}</div>
+  <p><a class="btn" href="/login">{{ t('nav.login') }}</a></p>
+{% elif cant_post %}
+  <div class="msg bad" role="alert">{{ t('composer.cant_post', reason=reason_text(cant_post)) }} {{ t('composer.cant_post.retry') }}</div>
+{% elif creator %}
+  <section class="who card" aria-label="{{ t('composer.posting_to') }}">
+    {% if creator.creator_avatar_url %}<img src="{{ creator.creator_avatar_url }}" alt="" width="40" height="40" referrerpolicy="no-referrer">{% endif %}
+    <div><div class="muted">{{ t('composer.posting_to') }}</div>
+    <strong>{{ creator.creator_nickname or creator.creator_username }}</strong>{% if creator.creator_username %} <span class="muted">@{{ creator.creator_username }}</span>{% endif %}</div>
+  </section>
+  {% if self_only %}<div class="msg" role="note">{{ t('composer.self_only') }}</div>
+  {% elif not cfg.audited %}<div class="msg" role="note">{{ t('composer.unaudited') }}</div>{% endif %}
+{% endif %}
+
+{% if creator or cant_post or reconnect %}
+<p class="decl" data-decl="music">{{ th('composer.decl.music', music=music_url) }}</p>
+<p class="muted">{{ t('approve.consent') }}</p>
+{% endif %}
+
+{% if items %}
+<ul class="alist" id="alist" data-csrf="{{ csrf }}"
+    data-m-error="{{ t('approve.error') }}" data-m-none="{{ t('draft.none') }}">
+{% for d in items %}
+  <li class="arow" id="draft-{{ d.id }}" data-id="{{ d.id }}" data-open="/drafts#draft-{{ d.id }}">
+    <video class="athumb" src="/videos/{{ d.media_id }}/preview#t=0.1" preload="metadata" playsinline
+           tabindex="0" role="button" aria-label="{{ t('approve.play') }}"></video>
+    <div class="ameta">
+      <a class="atitle" href="/drafts#draft-{{ d.id }}">{{ d.caption or t('approve.untitled') }}</a>
+      <div class="muted atime">{{ d.when or t('approve.no_time') }}</div>
+    </div>
+    <button type="button" class="aapprove" data-approve disabled>{{ t('approve.btn') }}</button>
+    {% if creator %}
+    <div class="aset">
+      <div class="achips" role="group" aria-label="{{ t('composer.privacy') }}">
+        {% for o in creator.privacy_level_options or [] %}
+        <button type="button" class="chip" data-privacy="{{ o }}" aria-pressed="false">{{ t('composer.privacy.' ~ o) if has_key('composer.privacy.' ~ o) else o }}</button>
+        {% endfor %}
+      </div>
+      <div class="atoggles">
+        {% for field, key, off in (('allow_comment', 'approve.comments', creator.comment_disabled), ('allow_duet', 'approve.duet', creator.duet_disabled), ('allow_stitch', 'approve.stitch', creator.stitch_disabled)) %}
+        <label class="tg{{ ' off' if off }}"><input type="checkbox" name="{{ field }}" {{ 'disabled' if off }}> {{ t(key) }}</label>
+        {% endfor %}
+        <label class="tg"><input type="checkbox" name="aigc"> {{ t('approve.aigc') }}</label>
+        <label class="tg"><input type="checkbox" data-branded> {{ t('approve.branded') }}</label>
+      </div>
+    </div>
+    {% endif %}
+    <div class="aerr msg bad" role="alert" hidden></div>
+  </li>
+{% endfor %}
+</ul>
+<p class="muted" id="adone" hidden>{{ t('draft.none') }}</p>
+{% else %}
+<p class="muted">{{ t('draft.none') }}</p>
+{% endif %}
+{% endblock %}

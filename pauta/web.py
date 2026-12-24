@@ -579,11 +579,39 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
     def drafts_view():
         return drafts_page()
 
+    def draft_row(post_id):
+        return db.one("SELECT p.*, m.filename, m.duration, m.expires_at FROM posts p JOIN media m ON m.id=p.media_id"
+                      " WHERE p.id=? AND p.user_id=?", (post_id, g.user["id"]))
+
+    def schedule_draft(p, creator, form):
+        """Shared by the full confirm form and the quick approval: validate `form` with the composer rules and turn the
+        draft into a scheduled post, recording consent. Returns ("ok", (when, tz)), ("errors", [codes]) or ("gone", None)."""
+        now = int(clock())
+        form = dict(form, action="schedule")  # a draft can only be confirmed *as a schedule*
+        settings, mode, when, errors = composer.validate(form, creator, draft_media(p), now, g.tz,
+                                                         latest=p["expires_at"] - 3600)
+        if errors:
+            return "errors", errors
+        tz = composer.valid_tz(form.get("tz", "")) or g.tz
+        settings["creator_username"] = creator.get("creator_username", "")
+        settings["creator_nickname"] = creator.get("creator_nickname", "")
+        with db.tx() as conn:
+            busy = conn.execute("SELECT 1 FROM posts WHERE media_id=? AND status IN ('scheduled','publishing','processing')",
+                                (p["media_id"],)).fetchone()
+            done = 0 if busy else conn.execute(
+                "UPDATE posts SET status='scheduled', mode='scheduled', settings=?, tz=?, scheduled_at=?,"
+                " next_attempt_at=?, consent_at=?, consent_version=?, updated_at=? WHERE id=? AND user_id=?"
+                " AND status='draft'", (json.dumps(settings), tz, when, when, now, CONSENT_VERSION, now, p["id"],
+                                        g.user["id"])).rowcount
+        if done != 1:
+            return "gone", None
+        log.info("draft confirmed", extra={"fields": {"post": p["id"], "user": g.user["id"]}})
+        return "ok", (when, tz)
+
     @app.post("/drafts/<int:post_id>/confirm")
     @login_required
     def confirm_draft(post_id):
-        p = db.one("SELECT p.*, m.filename, m.duration, m.expires_at FROM posts p JOIN media m ON m.id=p.media_id"
-                   " WHERE p.id=? AND p.user_id=?", (post_id, g.user["id"]))
+        p = draft_row(post_id)
         if not p:
             abort(404)
         if p["status"] != "draft":
@@ -593,29 +621,14 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
             creator = tt.creator_info(g.user["id"])
         except (ReauthRequired, TikTokError):
             return drafts_page(status=409)
-        now = int(clock())
-        form = request.form.to_dict()
-        form["action"] = "schedule"  # a draft can only be confirmed *as a schedule*
-        settings, mode, when, errors = composer.validate(form, creator, draft_media(p), now, g.tz,
-                                                         latest=p["expires_at"] - 3600)
-        if errors:
-            return drafts_page({post_id: request.form}, {post_id: errors}, status=400)
-        tz = composer.valid_tz(request.form.get("tz", "")) or g.tz
-        settings["creator_username"] = creator.get("creator_username", "")
-        settings["creator_nickname"] = creator.get("creator_nickname", "")
-        with db.tx() as conn:
-            busy = conn.execute("SELECT 1 FROM posts WHERE media_id=? AND status IN ('scheduled','publishing','processing')",
-                                (p["media_id"],)).fetchone()
-            done = 0 if busy else conn.execute(
-                "UPDATE posts SET status='scheduled', mode='scheduled', settings=?, tz=?, scheduled_at=?,"
-                " next_attempt_at=?, consent_at=?, consent_version=?, updated_at=? WHERE id=? AND user_id=?"
-                " AND status='draft'", (json.dumps(settings), tz, when, when, now, CONSENT_VERSION, now, post_id,
-                                        g.user["id"])).rowcount
-        if done != 1:
+        outcome, detail = schedule_draft(p, creator, request.form.to_dict())
+        if outcome == "errors":
+            return drafts_page({post_id: request.form}, {post_id: detail}, status=400)
+        if outcome == "gone":
             flash("bad", "draft.gone")
             return redirect("/drafts", 303)
+        when, tz = detail
         db.x("UPDATE users SET tz=? WHERE id=?", (tz, g.user["id"]))
-        log.info("draft confirmed", extra={"fields": {"post": post_id, "user": g.user["id"]}})
         flash("ok", "post.created.scheduled", when=fmt_ts(when, tz) + " (" + tz + ")")
         return redirect("/posts/%d" % post_id, 303)
 
@@ -625,6 +638,60 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
         ok = draftmod.discard(db, g.user["id"], post_id, int(clock()))
         flash("ok" if ok else "bad", "draft.discarded" if ok else "draft.gone")
         return redirect("/drafts", 303)
+
+    # ------------------------------------------------------------------ quick approval
+    @app.get("/approve")
+    @login_required
+    def approve_view():
+        rows = db.q("SELECT p.*, m.filename FROM posts p JOIN media m ON m.id=p.media_id"
+                    " WHERE p.user_id=? AND p.status='draft' ORDER BY (p.scheduled_at=0), p.scheduled_at, p.id",
+                    (g.user["id"],))
+        creator, cant_post, reconnect = None, None, False
+        if rows:
+            try:
+                creator = tt.creator_info(g.user["id"])  # once for the whole page
+            except ReauthRequired:
+                reconnect = True
+            except TikTokError as err:
+                cant_post = err.code
+        items = []
+        for p in rows:
+            s = json.loads(p["settings"])
+            items.append(dict(id=p["id"], media_id=p["media_id"], caption=s.get("caption", ""),
+                              when=fmt_ts(p["scheduled_at"], p["tz"]) + " (" + p["tz"] + ")" if p["scheduled_at"] else ""))
+        return page("approve.html", items=items, creator=creator, cant_post=cant_post, reconnect=reconnect,
+                    self_only=bool(creator) and composer.can_only_self_only(creator))
+
+    @app.post("/approve/<int:post_id>")
+    @login_required
+    def approve_draft(post_id):
+        """Approve one draft with the draft's own stored time. The tap is the consent: `consent=1` is required."""
+        def fail(status, message):
+            return jsonify(ok=False, message=message), status
+
+        p = draft_row(post_id)
+        if not p:
+            return fail(404, t("draft.gone"))
+        if p["status"] != "draft":
+            return fail(409, t("draft.gone"))
+        try:
+            creator = tt.creator_info(g.user["id"])
+        except ReauthRequired:
+            return fail(409, t("composer.reconnect"))
+        except TikTokError as err:
+            return fail(409, t("composer.cant_post", reason=reason_text(err.code)))
+        s = json.loads(p["settings"])
+        form = {k: request.form.get(k, "") for k in ("privacy", "allow_comment", "allow_duet", "allow_stitch", "aigc",
+                                                     "consent")}
+        # Caption, time and zone are the draft's own; branded content is only handled in the full draft.
+        form.update(caption=s.get("caption", ""), schedule_at=s.get("schedule_at", ""), tz=p["tz"])
+        outcome, detail = schedule_draft(p, creator, form)
+        if outcome == "errors":
+            return fail(400, " ".join([t("composer.nothing_sent")] + [t("composer.err." + e) for e in detail]).strip())
+        if outcome == "gone":
+            return fail(409, t("draft.gone"))
+        when, tz = detail
+        return jsonify(ok=True, when=fmt_ts(when, tz) + " (" + tz + ")")
 
     # ------------------------------------------------------------------ account
     @app.get("/account")

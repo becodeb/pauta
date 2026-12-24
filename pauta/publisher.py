@@ -79,6 +79,10 @@ class Publisher:
         if claimed != 1:
             return None
         post = self.db.one("SELECT * FROM posts WHERE id=?", (post_id,))
+        if post["user_id"] in self.cfg.paused_users:
+            # Paused account: put it back untouched (consent and settings kept), nothing reaches TikTok.
+            self.db.x("UPDATE posts SET status='scheduled', attempts=attempts-1 WHERE id=?", (post_id,))
+            return None
         settings = json.loads(post["settings"])
         m = self.db.one("SELECT * FROM media WHERE id=? AND user_id=?", (post["media_id"], post["user_id"]))
         if not m or m["deleted_at"] or not m["path"] or not os.path.exists(m["path"]):
@@ -185,8 +189,10 @@ class Publisher:
         """One scheduler pass. Safe to call from any thread; every step is idempotent."""
         now = int(self.clock())
         self.fail_stale()
-        for p in self.db.q("SELECT id FROM posts WHERE status='scheduled' AND next_attempt_at<=?"
-                           " ORDER BY next_attempt_at LIMIT 25", (now,)):
+        paused = sorted(self.cfg.paused_users)
+        skip = " AND user_id NOT IN (%s)" % ",".join("?" * len(paused)) if paused else ""
+        for p in self.db.q("SELECT id FROM posts WHERE status='scheduled' AND next_attempt_at<=?" + skip +
+                           " ORDER BY next_attempt_at LIMIT 25", (now, *paused)):
             try:
                 self.process_post(p["id"])
             except Exception:

@@ -72,6 +72,42 @@ class ApproveTests(ApiBase):
         self.assertNotRegex(sin, r'name="aigc"[^>]*\bchecked')
         self.assertRegex(next(r for r in rows if "Uno" in r), r'name="aigc"[^>]*\bchecked')
 
+    def one_tap_on(self):
+        uid = self.ctx.db.one("SELECT user_id FROM posts WHERE id=?", (self.d1["id"],))["user_id"]
+        self.cfg.one_tap_users = frozenset({uid})
+
+    def test_one_tap_account_gets_one_approve_public_button_and_comments_prechecked(self):
+        self.one_tap_on()
+        html = self.page()
+        self.assertEqual(html.count("Aprobar + Público"), 2 + 1)  # one button per row, plus the consent sentence
+        self.assertEqual(html.count('data-privacy="PUBLIC_TO_EVERYONE"'), 2)  # only the buttons, no chips
+        self.assertNotIn('class="chip"', html)
+        self.assertNotIn("data-approve disabled", html)
+        self.assertEqual(len(re.findall(r'name="allow_comment"[^>]*\bchecked', html)), 2)
+        self.assertNotRegex(html, r'name="allow_(duet|stitch)"[^>]*\bchecked')
+        self.assertEqual(html.count("Otra privacidad"), 2)
+        self.assertIn("Confirmación de uso de música", html)
+
+    def test_other_accounts_keep_the_privacy_choice_with_nothing_preselected(self):
+        html = self.page()
+        self.assertNotIn("Aprobar + Público", html)
+        self.assertNotRegex(html, r'name="allow_comment"[^>]*\bchecked')
+
+    def test_one_tap_approval_posts_public_with_comments(self):
+        self.one_tap_on()
+        res = self.approve(self.d1, privacy="PUBLIC_TO_EVERYONE", allow_comment="1", aigc="1")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.status(self.d1), "scheduled")
+        s = json.loads(self.ctx.db.one("SELECT settings FROM posts WHERE id=?", (self.d1["id"],))["settings"])
+        self.assertIn("PUBLIC_TO_EVERYONE", json.dumps(s))
+        self.assertIs(s["disable_comment"], False)
+
+    def test_one_tap_needs_public_among_the_creator_options(self):
+        self.one_tap_on()
+        self.http.creator["privacy_level_options"] = ["SELF_ONLY"]
+        html = self.page()
+        self.assertNotIn("Aprobar + Público", html)
+
     def test_approve_without_privacy_or_with_unknown_privacy_is_rejected(self):
         for privacy in ("", "FOLLOWER_OF_CREATOR", "nope"):
             r = self.approve(self.d1, privacy=privacy)

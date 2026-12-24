@@ -665,9 +665,14 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
         for p in rows:
             s = json.loads(p["settings"])
             items.append(dict(id=p["id"], media_id=p["media_id"], caption=s.get("caption", ""), aigc=bool(s.get("aigc")),
+                              comment=bool(s.get("allow_comment")),
                               when=short_ts(p["scheduled_at"], p["tz"], mixed) if p["scheduled_at"] else ""))
+        # Opt-in per account (ONE_TAP_USERS): one "Approve + Public" button and the draft's comment choice
+        # pre-checked. Everyone else picks the privacy level in the row, with nothing pre-selected.
+        one_tap = (g.user["id"] in cfg.one_tap_users and bool(creator)
+                   and "PUBLIC_TO_EVERYONE" in (creator.get("privacy_level_options") or []))
         return page("approve.html", items=items, row_tz=zones.pop() if len(zones) == 1 else "", creator=creator, cant_post=cant_post, reconnect=reconnect,
-                    self_only=bool(creator) and composer.can_only_self_only(creator))
+                    self_only=bool(creator) and composer.can_only_self_only(creator), one_tap=one_tap)
 
     @app.post("/approve/<int:post_id>")
     @login_required

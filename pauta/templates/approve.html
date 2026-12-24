@@ -21,7 +21,7 @@
 {% if creator or cant_post or reconnect %}
 <div class="fine">
   <p data-decl="music">{{ th('composer.decl.music', music=music_url) }}</p>
-  <p>{{ t('approve.consent') }}</p>
+  <p>{{ t('approve.consent_public') if one_tap else t('approve.consent') }}</p>
   </div>
 {% endif %}
 
@@ -36,20 +36,28 @@
       <a class="atitle" href="/drafts#draft-{{ d.id }}">{{ d.caption or t('approve.untitled') }}</a>
       <div class="muted atime">{{ d.when or t('approve.no_time') }}</div>
       {% if creator %}
+      {% if one_tap %}
+      <a class="muted aother" href="/drafts#draft-{{ d.id }}">{{ t('approve.other_privacy') }}</a>
+      {% else %}
       <div class="achips" role="group" aria-label="{{ t('composer.privacy') }}">
         {% for o in creator.privacy_level_options or [] %}
         {% set full = t('composer.privacy.' ~ o) if has_key('composer.privacy.' ~ o) else o %}
         <button type="button" class="chip" data-privacy="{{ o }}" aria-pressed="false" title="{{ full }}" aria-label="{{ full }}">{{ t('approve.short.' ~ o) if has_key('approve.short.' ~ o) else full }}</button>
         {% endfor %}
       </div>
+      {% endif %}
       <div class="atoggles">
         {% for field, key, icon, off in (('allow_comment', 'approve.comments', t('approve.ic.comments'), creator.comment_disabled), ('allow_duet', 'approve.duet', t('approve.ic.duet'), creator.duet_disabled), ('allow_stitch', 'approve.stitch', t('approve.ic.stitch'), creator.stitch_disabled), ('aigc', 'approve.aigc', t('approve.ic.aigc'), false), ('', 'approve.branded', t('approve.ic.branded'), false)) %}
-        <label class="ic{{ ' off' if off }}" title="{{ t(key) }}"><input type="checkbox" {% if field %}name="{{ field }}"{% else %}data-branded{% endif %} {{ 'disabled' if off }}{{ ' checked' if field == 'aigc' and d.aigc }}><span aria-hidden="true">{{ icon }}</span><span class="sr">{{ t(key) }}</span></label>
+        <label class="ic{{ ' off' if off }}" title="{{ t(key) }}"><input type="checkbox" {% if field %}name="{{ field }}"{% else %}data-branded{% endif %} {{ 'disabled' if off }}{{ ' checked' if (field == 'aigc' and d.aigc) or (one_tap and field == 'allow_comment' and d.comment and not off) }}><span aria-hidden="true">{{ icon }}</span><span class="sr">{{ t(key) }}</span></label>
         {% endfor %}
       </div>
       {% endif %}
     </div>
+    {% if one_tap %}
+    <button type="button" class="aapprove" data-approve data-privacy="PUBLIC_TO_EVERYONE">{{ t('approve.btn_public') }}</button>
+    {% else %}
     <button type="button" class="aapprove" data-approve disabled>{{ t('approve.btn') }}</button>
+    {% endif %}
     <div class="aerr msg bad" role="alert" hidden></div>
   </li>
 {% endfor %}

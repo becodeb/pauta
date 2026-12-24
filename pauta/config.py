@@ -22,6 +22,7 @@ class Config:
     contact_email: str = "becodestudio@gmail.com"
     video_source: str = "pull_from_url"  # or "file_upload" (no domain verification needed)
     draft_prefill_toggles: bool = False  # pre-check interaction/AI/commercial boxes from a draft (see README)
+    one_tap_users: frozenset = frozenset()  # Pauta user ids whose quick-approval list has one "Approve + Public" button
 
     @property
     def redirect_uri(self):
@@ -62,6 +63,7 @@ class Config:
             run_scheduler=(e.get("PAUTA_SCHEDULER", "1").lower() not in ("0", "false", "no")),
             contact_email=e.get("CONTACT_EMAIL") or "becodestudio@gmail.com",
             draft_prefill_toggles=(e.get("DRAFT_PREFILL_TOGGLES", "").lower() in ("1", "true", "yes")),
+            one_tap_users=frozenset(int(x) for x in (e.get("ONE_TAP_USERS") or "").replace(" ", "").split(",") if x.isdigit()),
         )
         return cfg
 

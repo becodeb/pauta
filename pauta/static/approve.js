@@ -48,7 +48,8 @@
   }
 
   function approve(row, btn) {
-    var chosen = row.querySelector(".chip[aria-pressed=true]");
+    // One-tap accounts: the button itself names the privacy level ("Approve + Public").
+    var chosen = btn.dataset.privacy ? btn : row.querySelector(".chip[aria-pressed=true]");
     if (!chosen) return;
     var data = new URLSearchParams();
     data.set("csrf", list.dataset.csrf);

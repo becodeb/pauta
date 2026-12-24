@@ -44,7 +44,7 @@
       </div>
       <div class="atoggles">
         {% for field, key, icon, off in (('allow_comment', 'approve.comments', t('approve.ic.comments'), creator.comment_disabled), ('allow_duet', 'approve.duet', t('approve.ic.duet'), creator.duet_disabled), ('allow_stitch', 'approve.stitch', t('approve.ic.stitch'), creator.stitch_disabled), ('aigc', 'approve.aigc', t('approve.ic.aigc'), false), ('', 'approve.branded', t('approve.ic.branded'), false)) %}
-        <label class="ic{{ ' off' if off }}" title="{{ t(key) }}"><input type="checkbox" {% if field %}name="{{ field }}"{% else %}data-branded{% endif %} {{ 'disabled' if off }}><span aria-hidden="true">{{ icon }}</span><span class="sr">{{ t(key) }}</span></label>
+        <label class="ic{{ ' off' if off }}" title="{{ t(key) }}"><input type="checkbox" {% if field %}name="{{ field }}"{% else %}data-branded{% endif %} {{ 'disabled' if off }}{{ ' checked' if field == 'aigc' and d.aigc }}><span aria-hidden="true">{{ icon }}</span><span class="sr">{{ t(key) }}</span></label>
         {% endfor %}
       </div>
       {% endif %}

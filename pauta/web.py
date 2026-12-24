@@ -664,7 +664,7 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
         items = []
         for p in rows:
             s = json.loads(p["settings"])
-            items.append(dict(id=p["id"], media_id=p["media_id"], caption=s.get("caption", ""),
+            items.append(dict(id=p["id"], media_id=p["media_id"], caption=s.get("caption", ""), aigc=bool(s.get("aigc")),
                               when=short_ts(p["scheduled_at"], p["tz"], mixed) if p["scheduled_at"] else ""))
         return page("approve.html", items=items, row_tz=zones.pop() if len(zones) == 1 else "", creator=creator, cant_post=cant_post, reconnect=reconnect,
                     self_only=bool(creator) and composer.can_only_self_only(creator))

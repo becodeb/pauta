@@ -60,8 +60,17 @@ class ApproveTests(ApiBase):
         self.assertEqual(html.count('aria-pressed="true"'), 0)
         self.assertEqual(html.count('aria-pressed="false"'), 6)  # 3 options x 2 rows
         self.assertEqual(len(re.findall(r'data-approve disabled', html)), 2)
-        self.assertNotRegex(html, r'<input[^>]*type="checkbox"[^>]*checked')
+        checked = re.findall(r'<input[^>]*type="checkbox"[^>]*\bchecked', html)
+        self.assertEqual(len(checked), 2)  # only "AI-generated", carried from each draft
+        self.assertTrue(all('name="aigc"' in c for c in checked))
         self.assertRegex(html, r'name="allow_duet" disabled')  # creator_info disables duet
+
+    def test_ai_generated_is_prechecked_only_when_the_draft_says_so(self):
+        self.draft(caption="Sin IA", video_url="https://media.example.com/ep4.mp4", aigc=False)
+        rows = self.page().split('class="arow"')[1:]
+        sin = next(r for r in rows if "Sin IA" in r)
+        self.assertNotRegex(sin, r'name="aigc"[^>]*\bchecked')
+        self.assertRegex(next(r for r in rows if "Uno" in r), r'name="aigc"[^>]*\bchecked')
 
     def test_approve_without_privacy_or_with_unknown_privacy_is_rejected(self):
         for privacy in ("", "FOLLOWER_OF_CREATOR", "nope"):

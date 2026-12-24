@@ -212,10 +212,19 @@ class SchedulerThread(threading.Thread):
     def run(self):
         os.makedirs(os.path.dirname(self.lock_path), exist_ok=True)
         lock = open(self.lock_path, "w")
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            log.info("another process owns the scheduler lock; not scheduling here")
+        waiting = False
+        # Keep trying: during a redeploy the old container still holds the lock for a while, and giving up
+        # once would leave the new one without a scheduler until the next restart.
+        while not self.stop.is_set():
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if not waiting:
+                    log.info("another process owns the scheduler lock; retrying every interval")
+                    waiting = True
+                self.stop.wait(self.interval)
+        else:
             return
         log.info("scheduler started")
         while not self.stop.is_set():

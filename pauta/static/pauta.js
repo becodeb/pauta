@@ -9,7 +9,9 @@
       var label = document.querySelector("[data-tz-label]");
       if (label) label.textContent = tz;
     }
-    var f = document.getElementById("tz");
-    if (f) f.value = tz;
+    // Every composer form posts its own hidden "tz" field: set them all, so a first visit
+    // (before the cookie exists) does not schedule in the server's fallback zone (UTC).
+    var fields = document.querySelectorAll('input[name="tz"]');
+    for (var i = 0; i < fields.length; i++) fields[i].value = tz;
   } catch (e) { /* time zone stays as the server knows it */ }
 })();

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_composer.html" import card with context %}
 {% block title %}{{ t('composer.title') }} · Pauta{% endblock %}
-{% block scripts %}{% if creator and not busy %}<script src="/static/composer.js" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if creator and not busy %}<script src="{{ asset('composer.js') }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 <h1>{{ t('composer.title') }}</h1>
 <p class="muted name">{{ media.filename }}</p>

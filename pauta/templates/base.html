@@ -7,7 +7,7 @@
 <title>{% block title %}Pauta{% endblock %}</title>
 <meta name="description" content="{{ t('landing.lead') }}">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/pauta.css">
+<link rel="stylesheet" href="{{ asset('pauta.css') }}">
 {% block head %}{% endblock %}
 </head>
 <body>
@@ -38,7 +38,7 @@
   <p>{{ t('footer.disclaimer') }}</p>
   <p><a href="/terms">{{ t('footer.terms') }}</a> · <a href="/privacy">{{ t('footer.privacy') }}</a> · <a href="https://github.com/becodeb/pauta">{{ t('footer.source') }}</a> · <a href="mailto:{{ cfg.contact_email }}">{{ cfg.contact_email }}</a></p>
 </footer>
-<script src="/static/pauta.js" defer></script>
+<script src="{{ asset('pauta.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

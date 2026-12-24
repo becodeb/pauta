@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('watch.title') }} · Pauta{% endblock %}
-{% block scripts %}<script src="/static/watch.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('watch.js') }}" defer></script>{% endblock %}
 {% block content %}
 <h1 class="ah">{{ t('watch.title') }}</h1>
 {% if items %}
@@ -21,7 +21,7 @@
     </div>
     {% if d.draft %}
       {% if one_tap %}
-      <button type="button" class="wapprove" data-approve data-comment="{{ '1' if d.comment }}" data-aigc="{{ '1' if d.aigc }}">{{ t('approve.btn_public') }}</button>
+      <button type="button" class="wapprove" data-approve data-comment="{{ '1' if comment_ok }}" data-aigc="{{ '1' if d.aigc }}">{{ t('approve.btn_public') }}</button>
       {% else %}
       <a class="wapprove-link" href="/approve#draft-{{ d.id }}">{{ t('approve.btn') }}</a>
       {% endif %}

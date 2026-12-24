@@ -88,6 +88,17 @@ class ApproveTests(ApiBase):
         self.assertEqual(html.count("Otra privacidad"), 2)
         self.assertIn("Confirmación de uso de música", html)
 
+    def test_one_tap_prechecks_comments_even_when_the_draft_does_not_suggest_them(self):
+        self.one_tap_on()
+        self.draft(caption="Sin sugerencia", video_url="https://media.example.com/ep5.mp4", allow_comment=False)
+        html = self.page()
+        self.assertEqual(len(re.findall(r'name="allow_comment"[^>]*\bchecked', html)), 3)
+
+    def test_scripts_carry_a_content_version(self):
+        html = self.page()
+        self.assertRegex(html, r'src="/static/approve\.js\?v=[0-9a-f]{10}"')
+        self.assertRegex(html, r'href="/static/pauta\.css\?v=[0-9a-f]{10}"')
+
     def test_other_accounts_keep_the_privacy_choice_with_nothing_preselected(self):
         html = self.page()
         self.assertNotIn("Aprobar + Público", html)

@@ -143,6 +143,20 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
     def has_key(key):
         return key in i18n.ES
 
+    static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+    asset_versions = {}
+
+    def asset(name):
+        """/static/<name>?v=<content hash>: browsers keep static files for hours, so a changed file
+        needs a new URL to reach phones that already loaded the old one."""
+        if name not in asset_versions:
+            try:
+                with open(os.path.join(static_dir, name), "rb") as f:
+                    asset_versions[name] = hashlib.sha256(f.read()).hexdigest()[:10]
+            except OSError:
+                asset_versions[name] = "0"
+        return "/static/%s?v=%s" % (name, asset_versions[name])
+
     @app.context_processor
     def inject():
         flash = None
@@ -154,7 +168,7 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
             pending = draftmod.count_open(db, g.user["id"])
         return dict(pending=pending, t=t, th=th, lang=g.lang, user=g.user, csrf=g.sess["csrf"] if g.sess else "", fmt_ts=fmt_ts,
                     tz=g.tz, cfg=cfg, flash=flash, reason_text=reason_text, other_lang="en" if g.lang == "es" else "es",
-                    tz_label=Markup('<span data-tz-label>%s</span>' % escape(g.tz)), music_url=MUSIC_URL, branded_url=BRANDED_URL, json=json, has_key=has_key)
+                    tz_label=Markup('<span data-tz-label>%s</span>' % escape(g.tz)), music_url=MUSIC_URL, branded_url=BRANDED_URL, json=json, has_key=has_key, asset=asset)
 
     def flash(kind, key, **args):
         if g.sess:
@@ -682,11 +696,12 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
         rows = db.q("SELECT p.*, m.filename FROM posts p JOIN media m ON m.id=p.media_id"
                     " WHERE p.user_id=? AND p.status IN ('draft','scheduled','publishing','processing')"
                     " AND m.deleted_at IS NULL ORDER BY (p.scheduled_at=0), p.scheduled_at, p.id", (g.user["id"],))
-        one_tap = False
+        one_tap, comment_ok = False, False
         if g.user["id"] in cfg.one_tap_users and any(p["status"] == "draft" for p in rows):
             try:
                 creator = tt.creator_info(g.user["id"])
                 one_tap = "PUBLIC_TO_EVERYONE" in (creator.get("privacy_level_options") or [])
+                comment_ok = not creator.get("comment_disabled")
             except TikTokError:  # includes ReauthRequired: approving falls back to the quick list
                 one_tap = False
         items = []
@@ -696,7 +711,7 @@ def create_app(cfg=None, http=None, fetcher=None, clock=time.time):
                               draft=p["status"] == "draft", aigc=bool(s.get("aigc")),
                               comment=bool(s.get("allow_comment")),
                               when=short_ts(p["scheduled_at"], p["tz"]) if p["scheduled_at"] else ""))
-        return page("watch.html", items=items, one_tap=one_tap)
+        return page("watch.html", items=items, one_tap=one_tap, comment_ok=comment_ok)
 
     @app.post("/approve/<int:post_id>")
     @login_required

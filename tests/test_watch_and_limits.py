@@ -33,6 +33,8 @@ class WatchTests(ApiBase):
         self.assertEqual(html.count("data-approve"), 2)
         self.assertIn("Aprobar + Público", html)
         self.assertIn("Confirmación de uso de música", html)
+        self.assertEqual(html.count('data-comment="1"'), 2)
+        self.assertRegex(html, r'src="/static/watch\.js\?v=[0-9a-f]{10}"')
 
     def test_other_accounts_are_sent_to_the_quick_list(self):
         html = self.page()

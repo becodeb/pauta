@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_composer.html" import card with context %}
 {% block title %}{{ t('draft.title') }} · Pauta{% endblock %}
-{% block scripts %}{% if creator %}<script src="/static/composer.js" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if creator %}<script src="{{ asset('composer.js') }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 <h1>{{ t('draft.title') }}</h1>
 <p>{{ t('draft.lead') }}</p>

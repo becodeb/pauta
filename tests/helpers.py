@@ -108,7 +108,8 @@ class Base(unittest.TestCase):
         self.clock = Clock()
         self.http = FakeHttp()
         self.cfg = Config(client_key="ck", client_secret="cs", base_url=self.base_url, secret_key="s3cret-key",
-                          data_dir=self.tmp, run_scheduler=False, media_max_mb=1, max_videos_per_user=3)
+                          data_dir=self.tmp, run_scheduler=False, media_max_mb=1, max_videos_per_user=3,
+                          min_free_mb=0)
         self.app = create_app(self.cfg, http=self.http, clock=self.clock)
         self.ctx = self.app.pauta
         self.addCleanup(self.ctx.db.close)

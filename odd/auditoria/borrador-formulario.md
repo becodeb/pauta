@@ -26,7 +26,7 @@ Las respuestas de abajo están armadas para esos campos probables. Van en inglé
 - **App ID:** copy it from the app's page in the developer portal. It is not the client key and does not appear in the code or in Coolify. For reference, the production client key (public: it shows in the sign-in URL) is `aw2f1cndrgz6g01a`. The `sb…` key in Coolify belongs to the preview/sandbox environment.
 - **What is the goal of your app, and how does the Content Posting API help?**
   > Pauta lets TikTok creators post and schedule their own videos from a web browser. The creator signs in with TikTok, uploads a video, writes the caption, chooses the privacy level and interaction settings with no defaults, and confirms the post. They can post it now or pick a date and time. The Content Posting API (Direct Post) is what sends the video to the creator's account at that moment. Before every post Pauta queries creator_info and re-checks the creator's options, and afterwards it polls the post status so the creator can see when the video is live. Without the API, creators would have to be at their phone at the exact time they want to post.
-- **How many users post per day?** **Less than 100.** Real figure today: one account, our own studio's, about 2 videos a day, and 7 accounts created since launch, most of them tests.
+- **How many users post per day?** **Less than 100.** Real figure today: one account, our own studio's, which schedules about 2 videos a day. None of them has gone out publicly yet, because the app is unaudited. 7 accounts have been created since launch, most of them tests.
 
 ## Respuestas (solo lo que hoy es cierto)
 

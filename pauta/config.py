@@ -28,6 +28,7 @@ class Config:
     video_source: str = "pull_from_url"  # or "file_upload" (no domain verification needed)
     draft_prefill_toggles: bool = False  # pre-check interaction/AI/commercial boxes from a draft (see README)
     one_tap_users: frozenset = frozenset()
+    paused_users: frozenset = frozenset()  # PAUSED_USERS: their scheduled posts wait, untouched
     unlimited_video_users: frozenset = frozenset()  # Pauta user ids without the stored-video limit
     min_free_mb: int = 2048  # refuse new videos when DATA_DIR has less free disk than this  # Pauta user ids whose quick-approval list has one "Approve + Public" button
 
@@ -83,6 +84,7 @@ class Config:
             unlimited_video_users=_ids(e.get("NO_VIDEO_LIMIT_USERS")),
             min_free_mb=int(e.get("MIN_FREE_MB") or 2048),
             one_tap_users=frozenset(int(x) for x in (e.get("ONE_TAP_USERS") or "").replace(" ", "").split(",") if x.isdigit()),
+            paused_users=frozenset(int(x) for x in (e.get("PAUSED_USERS") or "").replace(" ", "").split(",") if x.isdigit()),
         )
         return cfg
 

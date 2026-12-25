@@ -228,3 +228,28 @@ class StatusTests(SchedulerBase):
         self.ctx.db.x("UPDATE posts SET status='cancelled'")
         self.tick()
         self.assertFalse(os.path.exists(self.media_path))
+
+
+class PausedAccountTests(SchedulerBase):
+    def pause(self, pid):
+        import dataclasses
+        uid = self.post_row(pid)["user_id"]
+        self.ctx.publisher.cfg = dataclasses.replace(self.ctx.publisher.cfg, paused_users=frozenset({uid}))
+
+    def test_a_paused_account_keeps_its_due_post_scheduled_and_sends_nothing(self):
+        pid = self.due_post(settings={"caption": "hola", "privacy_level": "SELF_ONLY"})
+        before = self.post_row(pid)
+        self.pause(pid)
+        for _ in range(3):
+            self.tick()
+        self.assertEqual(self.http.of("video/init/"), [])
+        row = self.post_row(pid)
+        self.assertEqual((row["status"], row["attempts"], row["settings"], row["consent_at"]),
+                         ("scheduled", before["attempts"], before["settings"], before["consent_at"]))
+
+    def test_a_direct_claim_on_a_paused_account_is_put_back(self):
+        pid = self.due_post()
+        self.pause(pid)
+        self.assertIsNone(self.ctx.publisher.process_post(pid))
+        self.assertEqual(self.http.of("video/init/"), [])
+        self.assertEqual(self.post_row(pid)["status"], "scheduled")

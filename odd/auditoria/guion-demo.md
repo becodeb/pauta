@@ -27,7 +27,7 @@ Para grabar **después** de desplegar la pantalla que cumple las guías (rama `f
 | 6 | 1:20–1:40 | El selector de **privacidad sin valor elegido**. Abrirlo y mostrar que las opciones son las que devuelve TikTok para esa cuenta. Elegir una (con cuenta no auditada, «Only me») | «Privacy has no default; options come from creator_info» |
 | 7 | 1:40–1:55 | **Comments / Duet / Stitch** sin tildar; mostrar que si la cuenta los tiene desactivados aparecen en gris. Tildar Comments a mano | «Interaction settings are unchecked by default and greyed out when disabled for the creator» |
 | 8 | 1:55–2:15 | **Contenido comercial**: el interruptor apagado; encenderlo, mostrar las opciones «Your brand» / «Branded content» y el texto de declaración que cambia; mostrar que con «Branded content» no deja elegir «Only me»; apagarlo de nuevo | «Commercial content disclosure is off by default» |
-| 9 | 2:15–2:30 | Debajo, antes del botón: la **declaración de uso de música** con su link, y el **aviso de que el video puede tardar unos minutos** en procesarse | «Music usage confirmation shown before the post button» · «Processing-time notice» |
+| 9 | 2:15–2:30 | Debajo, antes del botón: la **declaración de uso de música** con su link, y el **aviso de que el video puede tardar unos minutos** en procesarse. Tildar a mano la casilla de consentimiento (sin ella el botón sigue apagado) | «Music usage confirmation shown before the post button» · «Processing-time notice» |
 | 10 | 2:30–2:45 | Elegir **fecha y hora** para programar (unos minutos más tarde) y tocar el botón de publicar/programar. Mostrar el mensaje de confirmación | «Explicit consent: nothing is sent until the creator presses the button» |
 | 11 | 2:45–3:10 | La página del post: estado programado → (corte de espera) → publicando → publicado | «Status page: the post is sent at the chosen time» |
 | 12 | 3:10–3:25 | Abrir TikTok (app o web) con la cuenta de prueba y mostrar el video publicado con el título elegido | «Result on TikTok» |
@@ -38,7 +38,6 @@ Para grabar **después** de desplegar la pantalla que cumple las guías (rama `f
 - **Permisos:** las reglas de revisión piden demostrar cada scope pedido y sacar los que no se usan. Pauta en `main` pide `video.upload` pero no lo usa (solo lo usaría el modo bandeja de la rama `feat/inbox-mode`). Antes de grabar, o se saca `video.upload` de `SCOPES` en `pauta/tiktok.py`, o se agrega al demo una toma mostrando su uso.
 - **Límite de 50 MB** por video demo y hasta 5 videos: si el de 3:30 pesa más, partirlo en dos (login y subida / publicación y resultado).
 - El dominio que se ve en el video tiene que ser el mismo que la URL cargada en el portal.
-
 - No mostrar ni la pantalla de Aprobar con borradores de be/code ni la API con token: el revisor tiene que ver el flujo de un creador cualquiera.
 - Que en ningún momento haya una privacidad o un interruptor ya elegidos que el usuario no tocó.
 - Si TikTok rechaza la publicación por la cuenta no privada, rehacer con la cuenta privada: un error en el video demo suele terminar en rechazo.

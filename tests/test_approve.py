@@ -64,6 +64,7 @@ class ApproveTests(ApiBase):
         self.assertEqual(len(checked), 2)  # only "AI-generated", carried from each draft
         self.assertTrue(all('name="aigc"' in c for c in checked))
         self.assertRegex(html, r'name="allow_duet" disabled')  # creator_info disables duet
+        self.assertIn("puede tardar unos minutos", html)  # TikTok's processing-time notice
 
     def test_ai_generated_is_prechecked_only_when_the_draft_says_so(self):
         self.draft(caption="Sin IA", video_url="https://media.example.com/ep4.mp4", aigc=False)
